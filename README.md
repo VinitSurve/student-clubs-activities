@@ -1,14 +1,38 @@
 # Student Clubs & Activities — DBMS Major Case Study 65
 
-A relational database system built in **PostgreSQL 18.6** to manage college student clubs, faculty coordinators, student memberships (with full join/leave history), yearly club budgets, club activities, student attendance, and activity expenses.
+**Course:** Master of Computer Applications (MCA 2026–2028) · Semester I — Database Management Systems (DBMS)  
+**Case Study:** DBMS Major Case Study 65 — Student Clubs & Activities  
+**Author:** Vinit Sandip Surve (Roll No. `150097926014`)  
+**PostgreSQL Implementation:** PostgreSQL 18.6 (`student_clubs`)
+
+---
+
+## Overview
+
+This repository implements, tests, and documents a normalized relational database backend in **PostgreSQL 18.6** for managing college student clubs, faculty coordinators, historical club memberships, yearly budgets, club activities, student attendance, and itemized event expenses. In addition to DDL, DML, analytical queries, and PL/pgSQL procedural logic, the repository preserves complete SQL execution provenance, negative constraint/procedure validation tests, ER modeling, 3NF normalization analysis, genuine terminal evidence screenshots, a 29-page academic project report, and a custom-format backup archive.
+
+---
+
+## Problem Statement & Objectives
+
+Managing club operations in flat spreadsheets causes loss of historical records (when students leave a club or annual budgets reset), duplicate active club Presidents, broken multi-expense tracking, and accidental cross-club attendance constraints.
+
+**Core Objectives:**
+1. Analyze domain requirements and separate explicit business rules from modeling assumptions.
+2. Design an Entity-Relationship (ER) model matching the PostgreSQL implementation 1-to-1.
+3. Normalize the unnormalized relation `UNF_CLUB_ACTIVITY` through **1NF**, **2NF**, and **3NF (and BCNF)**.
+4. Implement all 8 tables in PostgreSQL 18.6 using `GENERATED ALWAYS AS IDENTITY` primary keys, foreign keys, `CHECK` / `UNIQUE` / `NOT NULL` constraints, and partial unique indexes (`uq_active_student_club`, `uq_active_club_president`).
+5. Implement analytical queries **Q1–Q3** and the **Q4** PL/pgSQL stored procedure `join_club(p_student_id, p_club_id)`.
+6. Validate integrity via negative constraint tests, leave-and-rejoin history tests, referential orphan checks, and `pg_dump` / `pg_restore` verification.
 
 ---
 
 ## Technology Stack
 
-- **DBMS:** PostgreSQL 18.6 (Homebrew, macOS)
-- **CLI & Administration:** `psql`, `createdb`, `dropdb`, `pg_dump`, `pg_restore`
-- **Procedural Language:** PL/pgSQL (`join_club` stored procedure)
+- **Database Management System:** PostgreSQL 18.6 (Homebrew, macOS)
+- **Languages:** PostgreSQL SQL (DDL, DML, CTEs) and PL/pgSQL (`join_club` stored procedure)
+- **CLI Tooling:** `psql`, `createdb`, `dropdb`, `pg_dump`, `pg_restore`
+- **Documentation & Diagrams:** High-resolution PNG & PDF deliverables rendered via Python + Chromium/Playwright (source files documented via academic PDFs)
 
 ---
 
@@ -17,155 +41,173 @@ A relational database system built in **PostgreSQL 18.6** to manage college stud
 ```text
 student-clubs-activities/
 │
+├── .gitignore
+├── README.md
+├── student_clubs_backup.dump                      # PostgreSQL custom-format dump (-Fc, gzip, 22,099 bytes)
+│
 ├── docs/
-│   ├── er-diagram/                  # Reserved for ER diagram artifacts
-│   ├── normalization.md             # Reserved for normalization documentation
-│   └── requirements.md              # Case study functional requirements
+│   └── requirements.md                            # Case study domain specification
 │
 ├── sql/
-│   ├── 01_create_tables.sql         # All 8 tables, constraints, and partial unique indexes
-│   ├── 02_insert_data.sql           # Complete sample dataset + preserved membership history
-│   ├── 03_queries.sql               # Required analytical report queries (Q1, Q2, Q3)
-│   ├── 04_procedures.sql            # Stored procedure: join_club(p_student_id, p_club_id)
+│   ├── 01_create_tables.sql                       # 8 tables, constraints, and 2 partial unique indexes
+│   ├── 02_insert_data.sql                         # Sample records + preserved leave/rejoin history
+│   ├── 03_queries.sql                             # Report queries Q1, Q2, and Q3
+│   ├── 04_procedures.sql                          # PL/pgSQL stored procedure: join_club(integer, integer)
 │   └── tests/
-│       ├── 01_constraint_tests.sql          # Duplicate membership, President & DDL failure tests
-│       ├── 02_membership_history_tests.sql  # Leave & rejoin workflow tests
-│       ├── 03_integrity_checks.sql          # Orphan checks, record counts, and inspections
-│       └── 04_procedure_tests.sql           # All 4 join_club() test scenarios
+│       ├── 01_constraint_tests.sql                # Duplicate active membership, President, and DDL errors
+│       ├── 02_membership_history_tests.sql        # Leave & rejoin history retention workflow
+│       ├── 03_integrity_checks.sql                # 5 orphan checks, 8-table counts, and inspections
+│       └── 04_procedure_tests.sql                 # All 4 join_club() scenarios (1 pass, 3 expected errors)
 │
 ├── execution-history/
-│   ├── sql-execution-log.md         # Chronological SQL log (verbatim + reconstructed audit)
-│   └── terminal-commands.md         # Shell, psql, pg_dump, and pg_restore commands
+│   ├── sql-execution-log.md                       # Chronological SQL log ([VERBATIM] vs [RECONSTRUCTED])
+│   └── terminal-commands.md                       # Shell, psql, pg_dump, and pg_restore commands
 │
-├── README.md
-└── student_clubs_backup.dump        # PostgreSQL custom-format backup archive (gzip)
+└── deliverables/
+    ├── ER_Diagram.png                             # High-resolution ER diagram (PostgreSQL 18.6 schema)
+    ├── ER_Diagram.pdf                             # ER diagram + 1-page model/cardinality explanation (2 pages)
+    ├── Normalization.pdf                          # Complete UNF -> 1NF -> 2NF -> 3NF walkthrough (4 pages)
+    ├── Student_Clubs_Activities_Project_Report.pdf # Full 22-section MCA project report (29 pages)
+    └── evidence/
+        ├── table_screenshots/                     # Schema catalog (\dt, \d) & live SELECT * table outputs
+        ├── query_outputs/                         # Q1, Q2, and Q3 PostgreSQL terminal outputs
+        ├── procedure_tests/                       # join_club() definition, 4 scenarios, rejoin & constraint tests
+        └── backup_restore/                        # Referential orphan checks, pg_restore -l, & restore verification
 ```
 
 ---
 
-## Database Structure
+## Database Entities & Relationships
 
-The database (`student_clubs`) consists of **8 normalized tables**, **2 partial unique indexes**, and **1 stored procedure**:
+| # | Table | Type | Key Relationships & Integrity Constraints | Verified Rows |
+|---|---|---|---|---:|
+| 1 | `faculty` | Strong | `pk_faculty`, `UNIQUE (email)`; coordinates `0..N` clubs | 4 |
+| 2 | `club` | Strong | `pk_club`, `UNIQUE (club_name)`, `fk_club_faculty -> faculty` (`NOT NULL`) | 4 |
+| 3 | `student` | Strong | `pk_student`, `UNIQUE (email)`, `NOT NULL` on `phone` | 6 |
+| 4 | `membership` | Associative (`M:N`) | `pk_membership`, FKs to `student` & `club`, `role` & `date` `CHECK`s, `uq_active_student_club`, `uq_active_club_president` | 11 |
+| 5 | `club_budget` | Strong | `pk_club_budget`, `fk_club_budget_club -> club`, `UNIQUE (club_id, budget_year)`, `budget_year >= 2020`, `allocated_amount >= 0` | 4 |
+| 6 | `activity` | Strong | `pk_activity`, `fk_activity_club -> club` | 12 |
+| 7 | `attendance` | Associative (`M:N`) | `pk_attendance`, FKs to `student` & `activity`, `UNIQUE (student_id, activity_id)`, `is_present` (`DEFAULT TRUE`) | 19 |
+| 8 | `expense` | Strong | `pk_expense`, `fk_expense_activity -> activity`, `amount > 0` | 12 |
 
-| # | Table | Purpose | Key Constraints & Design Highlights | Verified Rows |
-|---|-------|---------|-------------------------------------|--------------:|
-| 1 | `faculty` | Faculty coordinators | `pk_faculty`, `UNIQUE (email)` | 4 |
-| 2 | `club` | Student clubs | `pk_club`, `UNIQUE (club_name)`, `fk_club_faculty -> faculty` | 4 |
-| 3 | `student` | Enrolled students | `pk_student`, `UNIQUE (email)`, `NOT NULL` on `phone` | 6 |
-| 4 | `membership` | Club memberships & history | `pk_membership`, FKs to `student` & `club`, role & date `CHECK`s, partial unique indexes `uq_active_student_club` & `uq_active_club_president` | 11 |
-| 5 | `club_budget` | Yearly budget allocations | `pk_club_budget`, `UNIQUE (club_id, budget_year)`, `budget_year >= 2020`, `allocated_amount >= 0` | 4 |
-| 6 | `activity` | Events conducted by clubs | `pk_activity`, `fk_activity_club -> club` | 12 |
-| 7 | `attendance` | Student activity attendance | `pk_attendance`, FKs to `student` & `activity`, `UNIQUE (student_id, activity_id)` | 19 |
-| 8 | `expense` | Activity expense records | `pk_expense`, `fk_expense_activity -> activity`, `amount > 0` | 12 |
-
-### Key Design Highlights
-
-1. **Historical Memberships + Active Uniqueness (`membership`)**:
-   - `uq_active_student_club` (`UNIQUE (student_id, club_id) WHERE left_date IS NULL`) prevents duplicate active memberships while allowing students to leave (`left_date` populated) and rejoin later.
-   - `uq_active_club_president` (`UNIQUE (club_id) WHERE role = 'President' AND left_date IS NULL`) enforces one active President per club at any point in time while retaining past Presidents.
-2. **Yearly Budget Retention (`club_budget`)**:
-   - Stores one budget record per `(club_id, budget_year)` so prior years' allocations are preserved alongside current budgets.
+### Relationship Highlights
+- **Faculty ↔ Club (`1:N`):** Each club has one mandatory faculty coordinator; a faculty member may coordinate multiple clubs (e.g., *Amit Sharma* coordinates *Coding Club* and *Drama Club*; *Sneha Desai* coordinates zero).
+- **Student ↔ Club via `membership` (`M:N` + Temporal History):** Active memberships have `left_date IS NULL`; ended memberships preserve `left_date`. Two partial unique indexes prevent concurrent duplicate active memberships and enforce **at most one active President per club** (`1:1` active rule) while retaining past Presidents and allowing leave-and-rejoin cycles.
+- **Club ↔ Budget (`1:N`):** Yearly allocations retain full cross-year history via `UNIQUE (club_id, budget_year)`.
+- **Student ↔ Activity via `attendance` (`M:N` Open Attendance):** Directly connects registered students to activities without forcing club membership on attendees.
+- **Activity ↔ Expense (`1:N`):** Allows multiple itemized positive expenditures per activity without duplicating `club_id` (preventing 3NF transitive dependency).
 
 ---
 
-## Execution Order (Fresh Database Rebuild)
+## Setup Prerequisites
 
-To recreate the complete database cleanly in a **new** database (without modifying the original `student_clubs` or `student_clubs_restore_test`):
+- **PostgreSQL 18+** (tested on **PostgreSQL 18.6 (Homebrew)**)
+- Standard CLI utilities in `$PATH`: `psql`, `createdb`, `dropdb`, `pg_dump`, `pg_restore`
+- A local PostgreSQL superuser or createdb-capable role
+
+---
+
+## Fresh Database Setup & Execution Order
+
+Run all scripts against a **fresh** database so existing databases (`student_clubs` and `student_clubs_restore_test`) remain unmodified:
 
 ```bash
-# 1. Create a fresh database
+# 1. Create a fresh target database
 createdb student_clubs_fresh
 
-# 2. Create tables, constraints, and partial unique indexes
+# 2. Create all 8 tables, constraints, and partial unique indexes
 psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -f sql/01_create_tables.sql
 
-# 3. Populate sample records and preserved membership history
+# 3. Populate verified sample data and historical membership rows
 psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -f sql/02_insert_data.sql
 
-# 4. Create the join_club() stored procedure
+# 4. Create the join_club(p_student_id, p_club_id) stored procedure
 psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -f sql/04_procedures.sql
 
-# 5. Run the three analytical report queries
+# 5. Run analytical queries (Q1–Q3)
 psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -f sql/03_queries.sql
 ```
 
-### Running Integrity & Test Scripts
-
-- **Read-only integrity & count checks** (safe to run anytime):
-  ```bash
-  psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -f sql/tests/03_integrity_checks.sql
-  ```
-- **Negative constraint tests** (omit `ON_ERROR_STOP=1` so PostgreSQL reports each expected constraint error and continues):
-  ```bash
-  psql -d student_clubs_fresh -f sql/tests/01_constraint_tests.sql
-  ```
-- **Procedure & membership history tests** (note: mutates test rows in `membership` on the target test database; run only on a disposable test database):
-  ```bash
-  psql -d student_clubs_fresh -f sql/tests/04_procedure_tests.sql
-  psql -d student_clubs_fresh -f sql/tests/02_membership_history_tests.sql
-  ```
-
 ---
 
-## Running Reports and the Stored Procedure
+## Running Report Queries (Q1–Q3) and `join_club()` (Q4)
 
-### Report Queries (`sql/03_queries.sql`)
-- **Q1 — Active member count per club:** Uses `LEFT JOIN` filtered by `m.left_date IS NULL` so every club is shown with its active headcount.
-- **Q2 — Presidents and Secretaries:** Lists active office bearers (`role IN ('President', 'Secretary') AND left_date IS NULL`) ordered by club and role priority.
-- **Q3 — Club-wise yearly budget versus expenses:** Uses a CTE (`expense_totals`) grouping expenses by `club_id` and `EXTRACT(YEAR FROM expense_date)` and computes `remaining_budget`.
+### Analytical Queries ([`sql/03_queries.sql`](sql/03_queries.sql))
+- **Q1 — Active member count per club:** `LEFT JOIN` filtered by `m.left_date IS NULL` inside `ON` (Coding Club: `4`, Music Club: `2`, Drama Club: `2`, Photography Club: `2`).
+- **Q2 — Presidents and Secretaries:** Lists all 6 active office bearers ordered by club and role priority (`President` before `Secretary`).
+- **Q3 — Club-wise yearly budget vs. expenses:** Uses CTE `expense_totals` joining `expense` to `activity` and compares against `club_budget` for `budget_year = 2026` (remaining balances: `39000.00`, `31000.00`, `25000.00`, `22000.00`).
 
-Run directly via:
 ```bash
-psql -d student_clubs -f sql/03_queries.sql
+psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -f sql/03_queries.sql
 ```
 
-### Stored Procedure (`join_club`)
-Defined in [sql/04_procedures.sql](sql/04_procedures.sql) as `CALL join_club(p_student_id, p_club_id)`:
-1. Validates that `p_student_id` exists in `student`.
-2. Validates that `p_club_id` exists in `club`.
-3. Validates that no active membership (`left_date IS NULL`) already exists for `(p_student_id, p_club_id)`.
-4. Inserts a new active `'Member'` record and emits a `NOTICE`.
+### Stored Procedure ([`sql/04_procedures.sql`](sql/04_procedures.sql))
+`CALL join_club(p_student_id, p_club_id)` checks that (1) `p_student_id` exists in `student`, (2) `p_club_id` exists in `club`, and (3) no active row (`left_date IS NULL`) exists in `membership` before inserting role `'Member'` and raising `NOTICE`:
 
-Example call (in a test database):
 ```sql
+-- Example valid enrollment inside a disposable test database:
 CALL join_club(6, 1);
 ```
 
 ---
 
-## Inspecting and Restoring the Backup
+## Running Verification Tests
 
-> **Important Format Note:** `student_clubs_backup.dump` is a **PostgreSQL custom-format dump** (`-Fc`, gzip-compressed, created `2026-12-12 19:44:21 IST`), **not** a plain-text SQL script. Do **not** run it with `psql -f`; use `pg_restore` instead.
+Run integrity and negative tests against a **disposable test database** (e.g., `student_clubs_fresh`):
 
-### Inspect Backup Contents (Without Modifying Any Database)
-
-```bash
-# List the Table of Contents (60 archive entries)
-pg_restore -l student_clubs_backup.dump
-
-# Optional: inspect SQL DDL/DML generated from the archive to stdout
-pg_restore -f - student_clubs_backup.dump | head -n 60
-```
-
-### Restore Into a Separate Test Database
-
-```bash
-# Create a separate target database (keep original student_clubs untouched)
-createdb student_clubs_restore_verify
-
-# Restore schema, data, indexes, constraints, sequences, and join_club()
-pg_restore -d student_clubs_restore_verify student_clubs_backup.dump
-
-# Verify restored objects and counts
-psql -d student_clubs_restore_verify -f sql/tests/03_integrity_checks.sql
-```
-
-*(The project already contains an existing restored database named `student_clubs_restore_test` created from `student_clubs_backup.dump` for reference.)*
+1. **Read-only orphan checks, 8-table counts, and joined inspections:**
+   ```bash
+   psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -f sql/tests/03_integrity_checks.sql
+   ```
+2. **Negative constraint & DDL validation tests** (omit `ON_ERROR_STOP=1` so all 4 intentional errors are reported):
+   ```bash
+   psql -d student_clubs_fresh -f sql/tests/01_constraint_tests.sql
+   ```
+3. **Leave-and-rejoin membership history test:**
+   ```bash
+   psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -f sql/tests/02_membership_history_tests.sql
+   ```
+4. **All 4 `join_club()` scenarios** (Note: `sql/02_insert_data.sql` already includes student `5`'s active membership in club `1`; to reproduce Scenario 1 succeeding against the pre-test 9-row membership state as originally logged, remove student `5`'s Coding Club test rows first on your disposable DB):
+   ```bash
+   psql -v ON_ERROR_STOP=1 -d student_clubs_fresh -c "DELETE FROM membership WHERE student_id = 5 AND club_id = 1;"
+   psql -d student_clubs_fresh -f sql/tests/04_procedure_tests.sql
+   ```
 
 ---
 
-## Execution History & Evidence
+## Backup & Restore Verification
 
-Full chronological documentation of all executed and reconstructed SQL statements, expected failures, PostgreSQL log evidence, and CLI commands is preserved in:
-- [execution-history/sql-execution-log.md](execution-history/sql-execution-log.md)
-- [execution-history/terminal-commands.md](execution-history/terminal-commands.md)
+> **Archive Format & Safety Note:** [`student_clubs_backup.dump`](student_clubs_backup.dump) is a **PostgreSQL custom-format binary dump** (`pg_dump -Fc`, gzip-compressed, `22,099` bytes, `60` TOC entries created `2026-12-12 19:44:21 IST`), **not** a plain-text SQL script. Do **not** execute it with `psql -f`; inspect and restore it with `pg_restore`. All data in the dump consists purely of synthetic academic sample records (`@college.edu` emails and sequential placeholder phone numbers `9876543210`–`9876543215`) with no passwords, tokens, or personal credentials.
+
+```bash
+# 1. Inspect the 60 archive Table of Contents entries (read-only)
+pg_restore -l student_clubs_backup.dump
+
+# 2. Restore into a separate verification database (use --no-owner --no-privileges if restoring under a different DB role)
+createdb student_clubs_restore_verify
+pg_restore --no-owner --no-privileges -d student_clubs_restore_verify student_clubs_backup.dump
+
+# 3. Verify counts and zero orphan records
+psql -v ON_ERROR_STOP=1 -d student_clubs_restore_verify -f sql/tests/03_integrity_checks.sql
+```
+
+---
+
+## Academic Deliverables, Documentation & Execution History
+
+- **Case Study Requirements:** [docs/requirements.md](docs/requirements.md)
+- **Entity-Relationship Diagram:** [deliverables/ER_Diagram.png](deliverables/ER_Diagram.png) · [deliverables/ER_Diagram.pdf](deliverables/ER_Diagram.pdf)
+- **Normalization Report (UNF → 1NF → 2NF → 3NF):** [deliverables/Normalization.pdf](deliverables/Normalization.pdf)
+- **Full 22-Section Project Report:** [deliverables/Student_Clubs_Activities_Project_Report.pdf](deliverables/Student_Clubs_Activities_Project_Report.pdf)
+- **Terminal Evidence Screenshots:** [deliverables/evidence/](deliverables/evidence/)
+- **Chronological SQL Execution Log:** [execution-history/sql-execution-log.md](execution-history/sql-execution-log.md)
+- **CLI & Backup/Restore Log:** [execution-history/terminal-commands.md](execution-history/terminal-commands.md)
+
+---
+
+## Design Assumptions, Provenance & Limitations
+
+- **Implementation Assumptions (Distinct from Domain Rules):** Surrogate `INTEGER GENERATED ALWAYS AS IDENTITY` primary keys with natural `UNIQUE` constraints (`faculty.email`, `club.club_name`, `student.email`); `membership.role IN ('Member', 'Secretary', 'President')`; open activity attendance allowing non-members (`attendance` references `student` & `activity` directly); lower bounds (`budget_year >= 2020`, `allocated_amount >= 0`, `amount > 0`, `left_date IS NULL OR left_date >= join_date`); extended profile/venue columns.
+- **Identity Sequence Gaps Preserved:** In the original Dec 12 session, two rejected `INSERT` constraint tests (`txid 1064`, `1065`) consumed identity values `10` and `11` on `membership_membership_id_seq` before rolling back, so student `5`'s historical and rejoined rows hold `membership_id = 12` and `13` in `student_clubs` and `student_clubs_backup.dump`.
+- **Execution Provenance Honesty:** `sql/01_create_tables.sql` (`faculty`, `club`, `student`) and Dec 9 initial inserts are marked `[RECONSTRUCTED]` from live catalogs/MVCC metadata (`txid 1050`–`1058`, because the Dec 9 `psql` session closed without flushing `~/.psql_history`), whereas `membership`, partial indexes, `club_budget`, `activity`, `attendance`, `expense`, Q1–Q3, `join_club()`, tests, and verification queries are preserved `[VERBATIM]` from `~/.psql_history` and PostgreSQL logs.
+- **Scope Limitation:** This repository delivers the PostgreSQL relational database layer, procedural logic, verification scripts, and academic documentation only (no UI or web backend).

@@ -1,0 +1,39 @@
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary, scratch, and build artifacts
+*.tmp
+*.bak
+*.orig
+tmp/
+scratch/
+__pycache__/
+*.py[cod]
+
+# PostgreSQL runtime and server log files
+# (Keep student_clubs_backup.dump tracked as a project deliverable)
+*.log
+postgresql*.log
+pg_log/
+*.pid
+
+# Credentials and environment files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.secret
+*credentials*
